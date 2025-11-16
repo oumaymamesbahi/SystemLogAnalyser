@@ -1,0 +1,38 @@
+services:
+  zookeeper:
+    image: zookeeper:3.9.1
+    container_name: zookeeper
+    restart: unless-stopped
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    ports:
+      - "9092:9092"
+    depends_on:
+      - zookeeper
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.15.2
+    container_name: filebeat
+    restart: unless-stopped
+    user: root
+    volumes:
+      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml
+      - 'C:/logs:/app/logs:rw'
+    entrypoint:
+      - "sh"
+      - "-c"
+      - "chmod 644 /usr/share/filebeat/filebeat.yml && filebeat -e -strict.perms=false"
+    depends_on:
+      - kafka
+
