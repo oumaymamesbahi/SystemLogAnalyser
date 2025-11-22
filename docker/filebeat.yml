@@ -7,3 +7,7 @@ filebeat.inputs:
 output.kafka:
   hosts: ["kafka:9092"]
   topic: "app-logs"
+  codec.json:        # ENSURE JSON is used
+    pretty: false
+
+logging.level: warning

@@ -1,0 +1,3 @@
+xpack.monitoring.enabled: false
+pipeline.ecs_compatibility: disabled
+config.reload.automatic: true
