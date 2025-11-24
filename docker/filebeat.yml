@@ -1,13 +1,130 @@
+# ============================================================================
+# FILEBEAT CONFIGURATION - Système d'Analyse Intelligente de Logs
+# ============================================================================
+
+# --------------------------------------------------------------------------
+# INPUT 1: Fichiers logs applicatifs (existant)
+# --------------------------------------------------------------------------
 filebeat.inputs:
   - type: log
     enabled: true
     paths:
       - /app/logs/*.log
+      - /app/logs/**/*.log
+    fields:
+      log_source: "application"
+      log_type: "custom"
+    fields_under_root: false
+    multiline.pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}|^\['
+    multiline.negate: true
+    multiline.match: after
+    encoding: utf-8
 
+  # --------------------------------------------------------------------------
+  # INPUT 2: Logs serveurs web (IIS, Apache, Nginx)
+  # --------------------------------------------------------------------------
+  - type: log
+    enabled: true
+    paths:
+      - /app/logs/web/*.log
+      - /app/logs/iis/*.log
+      - /app/logs/nginx/*.log
+      - /app/logs/apache/*.log
+    fields:
+      log_source: "web_server"
+      log_type: "access"
+    fields_under_root: false
+
+  # --------------------------------------------------------------------------
+  # INPUT 3: Logs bases de données
+  # --------------------------------------------------------------------------
+  - type: log
+    enabled: true
+    paths:
+      - /app/logs/database/*.log
+      - /app/logs/mysql/*.log
+      - /app/logs/postgresql/*.log
+      - /app/logs/sqlserver/*.log
+    fields:
+      log_source: "database"
+      log_type: "db_log"
+    fields_under_root: false
+
+  # --------------------------------------------------------------------------
+  # INPUT 4: Logs système Windows (via fichiers exportés)
+  # Note: Pour Windows Event Logs natifs, utiliser winlogbeat
+  # --------------------------------------------------------------------------
+  - type: log
+    enabled: true
+    paths:
+      - /app/logs/system/*.log
+      - /app/logs/windows/*.log
+    fields:
+      log_source: "system"
+      log_type: "windows_event"
+    fields_under_root: false
+
+  # --------------------------------------------------------------------------
+  # INPUT 5: Logs sécurité et audit
+  # --------------------------------------------------------------------------
+  - type: log
+    enabled: true
+    paths:
+      - /app/logs/security/*.log
+      - /app/logs/audit/*.log
+    fields:
+      log_source: "security"
+      log_type: "audit"
+    fields_under_root: false
+
+  # --------------------------------------------------------------------------
+  # INPUT 6: Logs erreurs et exceptions
+  # --------------------------------------------------------------------------
+  - type: log
+    enabled: true
+    paths:
+      - /app/logs/errors/*.log
+      - /app/logs/exceptions/*.log
+    fields:
+      log_source: "errors"
+      log_type: "error_log"
+    fields_under_root: false
+
+# --------------------------------------------------------------------------
+# PROCESSORS: Enrichissement avant envoi à Kafka
+# --------------------------------------------------------------------------
+processors:
+  - add_host_metadata:
+      when.not.contains.tags: forwarded
+  - add_cloud_metadata: ~
+  - add_docker_metadata: ~
+  - add_fields:
+      target: ''
+      fields:
+        environment: production
+        collector: filebeat
+
+# --------------------------------------------------------------------------
+# OUTPUT: Kafka
+# --------------------------------------------------------------------------
 output.kafka:
   hosts: ["kafka:9092"]
-  topic: "app-logs"
-  codec.json:        # ENSURE JSON is used
+  topic: "system-logs"
+  partition.round_robin:
+    reachable_only: false
+  required_acks: 1
+  compression: gzip
+  max_message_bytes: 1000000
+  codec.json:
     pretty: false
 
-logging.level: warning
+# --------------------------------------------------------------------------
+# LOGGING
+# --------------------------------------------------------------------------
+logging.level: info
+logging.to_files: true
+logging.files:
+  path: /var/log/filebeat
+  name: filebeat
+  keepfiles: 7
+  permissions: 0644

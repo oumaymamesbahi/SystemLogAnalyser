@@ -38,3 +38,20 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Logs ###
+*.log
+logs/
+C:/logs/
+
+### Docker volumes ###
+docker/data/
+
+### Environment ###
+.env
+
+### Temporary files ###
+*.tmp
+*.bak
+*.swp
+*~
